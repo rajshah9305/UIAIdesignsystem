@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KINETIC / RESONANCE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-bone: #E8E6D9;
+            --color-rust: #D94F30;
+            --color-acid: #CCFF00;
+            --color-ink: #121212;
+            --cursor-size: 20px;
+        }
+
+        /* --- NEGATIVE ZONE THEME --- */
+        body.negative-zone {
+            --color-bone: #121212;
+            --color-rust: #CCFF00;
+            --color-acid: #D94F30;
+            --color-ink: #E8E6D9;
+        }
+
+        body {
+            background-color: var(--color-bone);
+            color: var(--color-ink);
+            font-family: 'Space Mono', monospace;
+            overflow-x: hidden;
+            cursor: none;
+            transition: background-color 0.5s ease, color 0.5s ease;
+        }
+
+        h1, h2, h3, .display-text {
+            font-family: 'Syne', sans-serif;
+            line-height: 0.85;
+        }
+
+        /* --- PRELOADER --- */
+        #preloader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #121212;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 2rem;
+            color: #CCFF00;
+            font-family: 'Space Mono', monospace;
+            transition: transform 0.8s cubic-bezier(0.76, 0, 0.24, 1);
+        }
+        
+        .loader-bar {
+            width: 0%;
+            height: 4px;
+            background: #CCFF00;
+            transition: width 0.1s linear;
+        }
+
+        /* --- NOISE OVERLAY --- */
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9998;
+            opacity: 0.07;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* --- CUSTOM CURSOR --- */
+        .cursor-follower {
+            position: fixed;
+            width: var(--cursor-size);
+            height: var(--cursor-size);
+            background: var(--color-rust);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s cubic-bezier(0.19, 1, 0.22, 1), 
+                        height 0.3s cubic-bezier(0.19, 1, 0.22, 1), 
+                        background-color 0.3s;
+            mix-blend-mode: difference;
+        }
+        
+        .cursor-hover {
+            width: 80px;
+            height: 80px;
+            background: var(--color-acid);
+            mix-blend-mode: difference;
+        }
+
+        .cursor-magnetic {
+            width: 60px;
+            height: 60px;
+            background: transparent;
+            border: 2px solid var(--color-acid);
+        }
+
+        /* --- SCROLL SKEW CONTAINER --- */
+        #smooth-wrapper {
+            width: 100%;
+            transition: transform 0.1s ease-out;
+            will-change: transform;
+        }
+
+        /* --- UTILITIES --- */
+        .text-stroke {
+            -webkit-text-stroke: 1px var(--color-ink);
+            color: transparent;
+        }
+        .text-stroke-white {
+            -webkit-text-stroke: 1px var(--color-bone);
+            color: transparent;
+        }
+        
+        body.negative-zone .text-stroke {
+            -webkit-text-stroke: 1px var(--color-ink); /* Ink becomes light in negative mode */
+        }
+
+        /* --- MARQUEE --- */
+        .marquee-container {
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .marquee-content {
+            display: inline-block;
+            animation: scroll 20s linear infinite;
+        }
+        @keyframes scroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* --- IMAGE REVEAL MASK --- */
+        .reveal-img {
+            clip-path: polygon(0 100%, 100% 100%, 100% 100%, 0% 100%);
+            transition: clip-path 1.2s cubic-bezier(0.19, 1, 0.22, 1), filter 0.5s ease;
+        }
+        .reveal-img.active {
+            clip-path: polygon(0 100%, 100% 100%, 100% 0, 0 0);
+        }
+
+        /* --- [NEW] TEXT REVEAL ON SCROLL --- */
+        [data-reveal="up"] {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 1s cubic-bezier(0.19, 1, 0.22, 1), 
+                        transform 1s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        [data-reveal="up"].is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* --- SELECTION --- */
+        ::selection {
+            background: var(--color-rust);
+            color: var(--color-acid);
+        }
+        
+        /* --- MAGNETIC WRAPPER --- */
+        .magnetic-wrap {
+            display: inline-block;
+            position: relative;
+            transition: transform 0.3s ease; /* Added for new parallax effect */
+        }
+        .magnetic-inner {
+            display: inline-block;
+            transition: transform 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        /* --- GLITCH TEXT --- */
+        .scramble-text {
+            display: inline-block;
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PRELOADER -->
+    <div id="preloader">
+        <div class="text-xs md:text-sm mb-4 opacity-70">
+            <div>> INITIALIZING KERNEL...</div>
+            <div>> LOADING ASSETS...</div>
+            <div>> BYPASSING CONVENTIONS...</div>
+        </div>
+        <div class="text-4xl md:text-6xl font-bold uppercase tracking-tighter mb-2" id="loader-text">0%</div>
+        <div class="w-full bg-[#333] h-1">
+            <div class="loader-bar" id="loader-bar"></div>
+        </div>
+    </div>
+
+    <!-- NOISE -->
+    <div class="noise-overlay"></div>
+
+    <!-- CURSOR -->
+    <div id="cursor" class="cursor-follower hidden md:block"></div>
+
+    <!-- CORNER NAVIGATION (EXPLODED NAV) -->
+    <nav class="fixed top-0 left-0 w-full h-full pointer-events-none z-50 p-4 md:p-8 mix-blend-difference text-[#E8E6D9]">
+        <!-- Top Left: Brand -->
+        <div class="absolute top-4 left-4 md:top-8 md:left-8 pointer-events-auto magnetic-wrap">
+            <div class="magnetic-inner">
+                <a href="#" class="font-bold tracking-tighter text-xl hover-trigger group block">
+                    <span class="block group-hover:-translate-y-1 transition-transform duration-300">KINETIC /</span>
+                    <span class="block group-hover:translate-y-1 transition-transform duration-300 text-[#CCFF00]">RESONANCE</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Top Right: Context -->
+        <div class="absolute top-4 right-4 md:top-8 md:right-8 pointer-events-auto text-right magnetic-wrap">
+            <div class="magnetic-inner">
+                <div class="text-xs font-mono opacity-60">COORDS</div>
+                <div id="coords" class="text-sm font-mono text-[#CCFF00] cursor-crosshair hover-trigger" data-scramble="true">00.000 / 00.000</div>
+            </div>
+        </div>
+
+        <!-- Bottom Left: Status -->
+        <div class="absolute bottom-4 left-4 md:bottom-8 md:left-8 pointer-events-auto flex items-end gap-4">
+            <div class="w-2 h-2 bg-[#CCFF00] rounded-full animate-pulse"></div>
+            <span class="text-xs writing-mode-vertical transform -rotate-180 opacity-70">SYSTEM ONLINE</span>
+        </div>
+
+        <!-- Bottom Right: Menu (The Anti-Hamburger) -->
+        <div class="absolute bottom-4 right-4 md:bottom-8 md:right-8 pointer-events-auto">
+            <div class="flex flex-col items-end gap-2 font-mono text-sm">
+                <div class="magnetic-wrap"><a href="#manifesto" class="magnetic-inner hover:text-[#CCFF00] transition-colors duration-300 hover-trigger px-2 py-1 block">[ MANIFESTO ]</a></div>
+                <div class="magnetic-wrap"><a href="#gallery" class="magnetic-inner hover:text-[#CCFF00] transition-colors duration-300 hover-trigger px-2 py-1 block">[ ARTIFACTS ]</a></div>
+                <!-- [NEW] Link to new section -->
+                <div class="magnetic-wrap"><a href="#process" class="magnetic-inner hover:text-[#CCFF00] transition-colors duration-300 hover-trigger px-2 py-1 block">[ PROTOCOL ]</a></div>
+                <div class="magnetic-wrap"><a href="#contact" class="magnetic-inner hover:text-[#CCFF00] transition-colors duration-300 hover-trigger px-2 py-1 block">[ TRANSMIT ]</a></div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT WRAPPER (FOR SKEW EFFECT) -->
+    <main id="smooth-wrapper">
+        
+        <!-- SECTION 1: THE DISRUPTED HERO -->
+        <section class="relative min-h-screen w-full overflow-hidden flex flex-col justify-center p-4 md:p-0">
+            
+            <!-- Background Typography Texture -->
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full opacity-5 pointer-events-none select-none">
+                <h1 class="text-[20vw] font-bold text-center whitespace-nowrap rotate-12 text-stroke">BREAK<br>THE<br>GRID</h1>
+            </div>
+
+            <!-- Asymmetrical Content -->
+            <div class="relative w-full max-w-[90%] mx-auto h-[80vh] grid grid-cols-1 md:grid-cols-12 gap-4">
+                
+                <!-- Block A: The Statement (Overlapping) -->
+                <div class="md:col-span-7 md:col-start-1 flex flex-col justify-center z-10 mix-blend-multiply">
+                    <h2 class="text-[12vw] md:text-[9vw] font-extrabold leading-[0.8] tracking-tighter text-[#121212] transform -rotate-1 origin-left text-stroke-ink">
+                        DIGITAL<br>
+                        <span class="text-transparent text-stroke hover:text-[var(--color-rust)] transition-colors duration-500 cursor-pointer hover-trigger scramble-text" data-original="ANARCHY">ANARCHY</span>
+                    </h2>
+                </div>
+
+                <!-- Block B: The Visual (Offset) -->
+                <div class="md:col-span-5 md:col-start-7 absolute md:relative right-0 bottom-0 w-2/3 md:w-full h-1/2 md:h-full z-0">
+                    <div class="w-full h-full relative overflow-hidden reveal-container group">
+                        <img src="https://images.unsplash.com/photo-1517042835334-813c1253712b?q=80&w=1000&auto=format&fit=crop" 
+                             alt="Abstract Brutalist Architecture" 
+                             class="w-full h-full object-cover grayscale contrast-125 group-hover:grayscale-0 transition-all duration-700 reveal-img transform scale-110 group-hover:scale-100"
+                             onerror="this.src='https://placehold.co/600x800/121212/E8E6D9?text=TEXTURE'"/>
+                        <div class="absolute inset-0 bg-[#CCFF00] mix-blend-overlay opacity-40 group-hover:opacity-0 transition-opacity duration-700"></div>
+                    </div>
+                </div>
+
+                <!-- Block C: The Badge (Floating) -->
+                <!-- [NEW] Added id="hero-badge" for parallax JS -->
+                <div id="hero-badge" class="absolute top-[10%] right-[10%] md:right-[30%] z-20 magnetic-wrap">
+                    <div class="magnetic-inner w-24 h-24 md:w-32 md:h-32 bg-[var(--color-rust)] rounded-full flex items-center justify-center animate-spin-slow hover-trigger mix-blend-multiply text-[var(--color-bone)] cursor-pointer hover:scale-110 transition-transform duration-500">
+                        <p class="text-[10px] font-mono text-center leading-tight">EST. 2025<br>NO NORMS<br>---</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: THE MARQUEE BREAK -->
+        <div class="w-full bg-[var(--color-ink)] text-[var(--color-acid)] py-8 md:py-16 transform -rotate-2 scale-110 z-20 relative border-y border-[var(--color-acid)]">
+            <div class="marquee-container font-mono text-2xl md:text-5xl uppercase tracking-widest">
+                <div class="marquee-content">
+                    /// We reject the center /// We reject the grid /// We reject the generic /// Embrace the glitch /// Embrace the asymmetry /// 
+                    /// We reject the center /// We reject the grid /// We reject the generic /// Embrace the glitch /// Embrace the asymmetry ///
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 3: SPATIAL MANIFESTO -->
+        <section id="manifesto" class="min-h-screen w-full py-32 px-4 relative overflow-hidden">
+            <div class="max-w-7xl mx-auto relative">
+                
+                <!-- Large Floating Number -->
+                <span class="absolute -top-20 -left-10 text-[20rem] font-bold text-[var(--color-rust)] opacity-10 font-[Syne] pointer-events-none select-none">01</span>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-20 items-center">
+                    <!-- Text Content -->
+                    <div class="order-2 md:order-1">
+                        <p class="text-xs font-mono mb-4 text-[var(--color-rust)] uppercase tracking-[0.3em]" data-reveal="up">Mission Protocol</p>
+                        <!-- [NEW] Added data-reveal="up" for scroll animation -->
+                        <h3 class="text-4xl md:text-6xl font-bold mb-8 leading-none" data-reveal="up">
+                            NORMAL IS A <br>
+                            <span class="italic font-serif text-[var(--color-rust)]">BUG</span>.
+                        </h3>
+                        <div class="space-y-6 text-lg font-mono leading-relaxed border-l-2 border-[var(--color-ink)] pl-6">
+                            <p data-reveal="up">The web has become a sea of sameness. Centered text. Blue gradients. Three columns. We are here to burn the playbook.</p>
+                            <p data-reveal="up">We design for the <span class="bg-[var(--color-acid)] text-[#121212] px-1">senses</span>, not just the viewport. We believe in friction, in texture, in the raw code beneath the skin.</p>
+                        </div>
+                        
+                        <!-- Unconventional Button / Mode Toggle -->
+                        <div class="mt-12 magnetic-wrap" data-reveal="up">
+                            <button id="toggle-mode" class="magnetic-inner group cursor-pointer flex items-center gap-4 focus:outline-none hover-trigger">
+                                <div class="h-[1px] w-16 bg-[var(--color-ink)] group-hover:w-32 transition-all duration-300"></div>
+                                <span class="text-xl font-bold uppercase group-hover:text-[var(--color-rust)] transition-colors scramble-text" data-original="INITIATE_NEGATIVE_ZONE">INITIATE_SEQUENCE</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Object -->
+                    <div class="order-1 md:order-2 relative h-[60vh]">
+                        <div class="absolute inset-0 border-2 border-[var(--color-ink)] transform rotate-6 translate-x-4 translate-y-4"></div>
+                        <div class="absolute inset-0 bg-[var(--color-rust)] transform -rotate-3 overflow-hidden group transition-transform duration-500 hover:rotate-0 hover:scale-95">
+                            <img src="https://images.unsplash.com/photo-1599595861113-a13a5f91d8e6?q=80&w=1000&auto=format&fit=crop" 
+                                 class="w-full h-full object-cover mix-blend-luminosity opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-700"
+                                 alt="Abstract Light"
+                                 onerror="this.src='https://placehold.co/600x800/D94F30/121212?text=VOID'"/>
+                             
+                             <div class="absolute bottom-0 left-0 p-4 bg-[var(--color-acid)] text-[#121212] font-mono text-xs">
+                                 FIG 1.1: CHAOS THEORY
+                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: ARTIFACTS -->
+        <section id="gallery" class="w-full bg-[#121212] text-[#E8E6D9] py-32 overflow-hidden relative">
+            <div class="absolute top-0 left-0 w-full h-1 bg-[var(--color-acid)]"></div>
+            
+            <div class="container mx-auto px-4 mb-16">
+                <h2 class="text-[10vw] leading-none text-stroke-white opacity-50 hover:opacity-100 transition-opacity duration-500 scramble-text" data-original="ARTIFACTS">ARTIFACTS</h2>
+            </div>
+
+            <!-- Scattered Grid -->
+            <div class="w-full max-w-[95%] mx-auto h-[120vh] md:h-[80vh] relative">
+                
+                <!-- Item 1 -->
+                <div class="absolute top-0 left-0 md:left-[10%] w-[45%] md:w-[25%] aspect-[3/4] z-10 hover:z-50 transition-all duration-500 hover:scale-105 hover-trigger group cursor-none">
+                    <div class="w-full h-full bg-[#2a2a2a] overflow-hidden relative border border-[#555]">
+                         <img src="https://images.unsplash.com/photo-1574712521155-2c81f33f8f10?q=80&w=1000&auto=format&fit=crop" class="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-all duration-500 group-hover:scale-110" alt="Red abstract form" onerror="this.src='https://placehold.co/600x800/2a2a2a/E8E6D9?text=CASE:RED'">
+                         <div class="absolute bottom-0 left-0 w-full p-2 bg-[var(--color-rust)] translate-y-full group-hover:translate-y-0 transition-transform duration-300">
+                             <span class="font-mono text-xs text-white">CASE: RED</span>
+                         </div>
+                    </div>
+                </div>
+
+                <!-- Item 2 -->
+                <div class="absolute top-[15%] right-[5%] md:right-[15%] w-[40%] md:w-[30%] aspect-square z-20 hover:z-50 transition-all duration-500 hover:scale-105 hover-trigger group">
+                    <div class="w-full h-full bg-[#2a2a2a] overflow-hidden relative border border-[#555] rounded-full">
+                        <img src="https://images.unsplash.com/photo-1521133575820-80c00908d1a3?q=80&w=1000&auto=format&fit=crop" class="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-all duration-500" alt="Circular pattern" onerror="this.src='https://placehold.co/600x600/2a2a2a/E8E6D9?text=VIEW'">
+                         <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[var(--color-acid)] font-bold text-xl mix-blend-difference opacity-0 group-hover:opacity-100 transition-opacity">VIEW</div>
+                    </div>
+                </div>
+
+                <!-- Item 3 -->
+                <div class="absolute bottom-[10%] left-[5%] md:left-[20%] w-[50%] md:w-[35%] aspect-video z-10 hover:z-50 transition-all duration-500 hover:scale-105 hover-trigger group">
+                    <div class="w-full h-full bg-[#2a2a2a] overflow-hidden relative border-t-4 border-[var(--color-acid)]">
+                        <img src="https://images.unsplash.com/photo-1506148811003-65a0c0f9a2b8?q=80&w=1000&auto=format&fit=crop" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" alt="Building structure" onerror="this.src='https://placehold.co/600x338/2a2a2a/E8E6D9?text=STRUCTURE'">
+                    </div>
+                    <h4 class="text-2xl font-bold mt-2 group-hover:text-[var(--color-acid)] scramble-text" data-original="THE STRUCTURE">THE STRUCTURE</h4>
+                </div>
+
+                <!-- Item 4 -->
+                <div class="absolute bottom-[25%] right-[0%] md:right-[5%] w-[30%] md:w-[20%] aspect-[1/2] z-10 hover:z-50 transition-all duration-500 hover:scale-105 hover-trigger group">
+                    <div class="w-full h-full bg-[var(--color-rust)] p-4 flex flex-col justify-between hover:bg-[var(--color-acid)] hover:text-black transition-colors duration-300">
+                        <span class="text-4xl font-bold">04</span>
+                        <p class="font-mono text-xs text-justify">Pure data. No interface. The future is raw information.</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- --- [NEW] SECTION 5: PROCESS / PROTOCOL --- -->
+        <section id="process" class="w-full py-32 px-4 relative overflow-hidden">
+            <div class="max-w-7xl mx-auto relative">
+                
+                <!-- Floating background text -->
+                <span class="absolute -top-1/4 right-0 text-[15rem] font-bold text-[var(--color-rust)] opacity-5 font-[Syne] pointer-events-none select-none -rotate-12">GRID</span>
+
+                <div class="mb-16">
+                    <p class="text-xs font-mono mb-4 text-[var(--color-rust)] uppercase tracking-[0.3em]" data-reveal="up">Our Protocol</p>
+                    <h2 class="text-[10vw] leading-none text-stroke opacity-50 hover:opacity-100 transition-opacity duration-500 scramble-text" data-original="METHODOLOGY" data-reveal="up">METHODOLOGY</h2>
+                </div>
+                
+                <!-- Rigid 3-column grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    
+                    <!-- Protocol 01 -->
+                    <div class="border-t-2 border-[var(--color-ink)] pt-6" data-reveal="up">
+                        <div class="flex justify-between items-center mb-4">
+                            <h4 class="text-2xl font-bold font-[Syne]">01. DECONSTRUCT</h4>
+                            <span class="font-mono text-xs opacity-50">[PHASE I]</span>
+                        </div>
+                        <p class="font-mono text-sm leading-relaxed">
+                            We dismantle the brief. We find the seams. Every assumption is questioned, every "best practice" is inverted. We begin by finding the raw, unstable core of the idea.
+                        </p>
+                    </div>
+
+                    <!-- Protocol 02 -->
+                    <div class="border-t-2 border-[var(--color-ink)] pt-6" data-reveal="up">
+                        <div class="flex justify-between items-center mb-4">
+                            <h4 class="text-2xl font-bold font-[Syne]">02. DISTORT</h4>
+                            <span class="font-mono text-xs opacity-50">[PHASE II]</span>
+                        </div>
+                        <p class="font-mono text-sm leading-relaxed">
+                            This is the resonance phase. We apply pressure. We introduce noise, friction, and asymmetry. We bend the digital until it screams. The goal is not to break, but to find a new, stronger form.
+                        </p>
+                    </div>
+
+                    <!-- Protocol 03 -->
+                    <div class="border-t-2 border-[var(--color-ink)] pt-6" data-reveal="up">
+                        <div class="flex justify-between items-center mb-4">
+                            <h4 class="text-2xl font-bold font-[Syne]">03. REBUILD</h4>
+                            <span class="font-mono text-xs opacity-50">[PHASE III]</span>
+                        </div>
+                        <p class="font-mono text-sm leading-relaxed">
+                            From the chaos, a new order emerges. We re-assemble the pieces into an experience that is intentional, unique, and undeniable. It's not just a website. It's a statement.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION 6: FOOTER / TRANSMIT (Was Section 5) -->
+        <section id="contact" class="min-h-[80vh] w-full flex flex-col justify-between p-4 md:p-12 relative">
+            
+            <div class="flex justify-between items-start">
+                <div class="text-xs font-mono text-[var(--color-rust)]">[ END OF LINE ]</div>
+                <div class="text-xs font-mono text-[var(--color-rust)] text-right">VANCOUVER<br>TOKYO<br>BERLIN</div>
+            </div>
+
+            <div class="relative z-10" data-reveal="up">
+                <a href="mailto:void@kinetic.design" class="block text-[10vw] md:text-[8vw] font-bold leading-none hover:text-[var(--color-rust)] transition-colors duration-300 hover-trigger group">
+                    SAY <br>
+                    <span class="relative inline-block">
+                        HELLO
+                        <div class="absolute bottom-2 left-0 w-full h-[10px] bg-[var(--color-acid)] z-[-1] group-hover:h-[50%] transition-all duration-300"></div>
+                    </span>
+                </a>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 border-t border-[var(--color-ink)] pt-8 mt-16">
+                <div>
+                    <h5 class="font-bold mb-4">SOCIAL</h5>
+                    <ul class="space-y-2 font-mono text-sm">
+                        <li class="magnetic-wrap"><a href="#" class="magnetic-inner hover:bg-[var(--color-acid)] hover:px-2 transition-all hover:text-black inline-block">INSTAGRAM</a></li>
+                        <li class="magnetic-wrap"><a href="#" class="magnetic-inner hover:bg-[var(--color-acid)] hover:px-2 transition-all hover:text-black inline-block">TWITTER</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="font-bold mb-4">LEGAL</h5>
+                    <ul class="space-y-2 font-mono text-sm">
+                        <li class="magnetic-wrap"><a href="#" class="magnetic-inner hover:bg-[var(--color-acid)] hover:px-2 transition-all hover:text-black inline-block">PRIVACY?</a></li>
+                        <li class="magnetic-wrap"><a href="#" class="magnetic-inner hover:bg-[var(--color-acid)] hover:px-2 transition-all hover:text-black inline-block">IMPRINT</a></li>
+                    </ul>
+                </div>
+                <div class="col-span-2 md:col-span-2 text-right font-mono text-xs opacity-50 self-end">
+                    © 2025 KINETIC RESONANCE.<br>
+                    DESIGNED IN THE VOID.
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- 1. PRELOADER SEQUENCE ---
+        // This runs immediately on page load
+        window.addEventListener('load', () => {
+            const loaderBar = document.getElementById('loader-bar');
+            const loaderText = document.getElementById('loader-text');
+            const preloader = document.getElementById('preloader');
+            
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 10) + 1;
+                if(progress > 100) progress = 100;
+                
+                loaderBar.style.width = `${progress}%`;
+                loaderText.innerText = `${progress}%`;
+                
+                if(progress === 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        preloader.style.transform = 'translateY(-100%)';
+                    }, 500);
+                }
+            }, 30);
+        });
+
+        // --- WRAP ALL INTERACTIVE JS IN DOMCONTENTLOADED ---
+        // This ensures the DOM is ready before we try to find elements
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- 2. CUSTOM CURSOR & HOVER LOGIC ---
+            const cursor = document.getElementById('cursor');
+            const hoverTriggers = document.querySelectorAll('.hover-trigger');
+            const coordsElement = document.getElementById('coords');
+
+            document.addEventListener('mousemove', (e) => {
+                if (!cursor) return;
+                cursor.style.left = e.clientX + 'px';
+                cursor.style.top = e.clientY + 'px';
+                
+                const x = (e.clientX / window.innerWidth).toFixed(3);
+                const y = (e.clientY / window.innerHeight).toFixed(3);
+                
+                if (coordsElement && !coordsElement.matches(':hover')) {
+                    coordsElement.innerText = `${x} / ${y}`;
+                }
+            });
+
+            hoverTriggers.forEach(trigger => {
+                trigger.addEventListener('mouseenter', () => cursor && cursor.classList.add('cursor-hover'));
+                trigger.addEventListener('mouseleave', () => cursor && cursor.classList.remove('cursor-hover'));
+            });
+
+            // --- 3. MAGNETIC BUTTON EFFECT ---
+            const magnets = document.querySelectorAll('.magnetic-wrap');
+            
+            magnets.forEach(magnet => {
+                const inner = magnet.querySelector('.magnetic-inner');
+                if (!inner) return;
+                
+                magnet.addEventListener('mousemove', (e) => {
+                    const rect = magnet.getBoundingClientRect();
+                    const x = e.clientX - rect.left - rect.width / 2;
+                    const y = e.clientY - rect.top - rect.height / 2;
+                    
+                    inner.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+                    if (cursor) {
+                        cursor.classList.add('cursor-magnetic');
+                        cursor.classList.remove('cursor-hover'); // Override standard hover
+                    }
+                });
+                
+                magnet.addEventListener('mouseleave', () => {
+                    inner.style.transform = 'translate(0, 0)';
+                    if (cursor) cursor.classList.remove('cursor-magnetic');
+                });
+            });
+
+            // --- 4. SCRAMBLE TEXT EFFECT ---
+            const scrambleElements = document.querySelectorAll('.scramble-text, [data-scramble="true"]');
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()';
+            
+            scrambleElements.forEach(el => {
+                const originalText = el.dataset.original || el.innerText;
+                el.dataset.original = originalText; // Ensure it's set for later
+                
+                el.addEventListener('mouseenter', () => {
+                    let iterations = 0;
+                    
+                    const interval = setInterval(() => {
+                        el.innerText = originalText.split('')
+                            .map((letter, index) => {
+                                if(index < iterations) return originalText[index];
+                                if(letter === ' ' || letter === '\n') return letter;
+                                return chars[Math.floor(Math.random() * chars.length)];
+                            })
+                            .join('');
+                        
+                        if(iterations >= originalText.length) clearInterval(interval);
+                        iterations += 1 / 3;
+                    }, 30);
+                });
+            });
+
+            // --- 5. SCROLL SKEW & PARALLAX ---
+            const content = document.getElementById('smooth-wrapper');
+            const heroBadge = document.getElementById('hero-badge');
+            let currentPos = window.scrollY;
+            let isScrolling;
+
+            window.addEventListener('scroll', () => {
+                if (!content) return;
+                
+                let newPos = window.scrollY;
+                let diff = newPos - currentPos;
+                let skew = diff * 0.08; // Adjusted multiplier for subtlety
+                let clampedSkew = Math.max(-2, Math.min(2, skew)); // Clamp to 2 degrees
+                
+                content.style.transform = `skewY(${clampedSkew}deg)`;
+
+                // Parallax for hero badge
+                if (heroBadge) {
+                    // Use newPos (current scroll position) for parallax
+                    heroBadge.style.transform = `translateY(${newPos * 0.15}px)`; 
+                }
+                
+                currentPos = newPos;
+                
+                // Reset skew when scrolling stops
+                clearTimeout(isScrolling);
+                isScrolling = setTimeout(() => {
+                    if(content) content.style.transform = 'skewY(0deg)';
+                }, 100);
+            }, { passive: true }); // Added passive for performance
+
+            // --- 6. NEGATIVE ZONE TOGGLE ---
+            const toggleButton = document.getElementById('toggle-mode');
+            const body = document.body;
+            
+            if (toggleButton) {
+                toggleButton.addEventListener('click', () => {
+                    body.classList.toggle('negative-zone');
+                });
+            }
+
+            // --- 7. SCROLL REVEAL (TEXT) ---
+            const revealElements = document.querySelectorAll('[data-reveal="up"]');
+            
+            const revealObserver = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1 }); // Fire when 10% of the element is visible
+
+            revealElements.forEach(el => revealObserver.observe(el));
+            
+            // --- 8. IMAGE REVEAL (Uses Intersection Observer) ---
+            const imageRevealContainers = document.querySelectorAll('.reveal-container');
+
+            const imgObserver = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const img = entry.target.querySelector('.reveal-img');
+                        if (img) img.classList.add('active');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.2 }); // Fire when 20% of the image container is visible
+
+            imageRevealContainers.forEach(container => imgObserver.observe(container));
+
+        }); // --- END OF DOMCONTENTLOADED ---
+    </script>
+</body>
+</html>
